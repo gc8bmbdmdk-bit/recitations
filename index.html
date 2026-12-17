@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Récitations synchronisées</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="claude:search" content="Lecteur de récitations du Coran avec paroles synchronisées façon karaoké, comme les paroles en direct d’une app de musique. On choisit une sourate et un récitant, on lance l’audio et chaque mot s’illumine en arabe et en phonétique, avec la traduction française en dessous. Fond coloré en dégradé par sourate, gros texte blanc, barre de lecture en bas, avec le nom du récitateur et une fenêtre de crédits.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--c1:#0f5c63;--c2:#0a2230;--hi:#fff;--lo:rgba(255,255,255,.38)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(160deg,var(--c1),var(--c2) 70%);color:#fff;font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;transition:background .8s}
+header{padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;border-radius:99px;padding:0 16px;height:40px;font:600 15px Figtree,sans-serif;color:#fff;background:rgba(255,255,255,.12);cursor:pointer}
+.chip[aria-pressed=true]{background:#fff;color:var(--c2)}
+.title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px}
+h1{font:800 clamp(28px,7vw,40px)/1.05 Figtree,sans-serif;margin:0}
+.title small{display:block;font-size:15px;opacity:.7;font-weight:500;margin-top:4px}
+.title .ar{font:700 30px Amiri,serif;opacity:.85}
+#lyr{flex:1 1 0;min-height:0;overflow-y:auto;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 12%,#000 82%,transparent)}
+#lyr::-webkit-scrollbar{display:none}
+#lyr::before{content:"";display:block;height:22vh}#lyr::after{content:"";display:block;height:40vh}
+.v{max-width:720px;margin:0 auto 38px;opacity:.42;transition:opacity .4s,transform .4s;transform-origin:left center;transform:scale(.96);cursor:pointer}
+.v.on{opacity:1;transform:none}
+.v.past{opacity:.3}
+.arl{font:700 clamp(28px,7.5vw,42px)/1.75 Amiri,serif;direction:rtl;text-align:right}
+.trl{font:800 clamp(22px,5.6vw,32px)/1.25 Figtree,sans-serif;margin:6px 0 10px}
+.frl{font:500 clamp(17px,4.2vw,21px)/1.4 Figtree,sans-serif;opacity:.82}
+.w{--p:0%;color:var(--lo)}
+.v.on .w{color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(90deg,var(--hi) var(--p),var(--lo) var(--p))}
+.arl .w{padding-block:.4em}
+.v.on .arl .w{background-image:linear-gradient(270deg,var(--hi) var(--p),var(--lo) var(--p))}
+.v.past .w{color:var(--hi)}
+.n{display:inline-grid;place-items:center;font:600 13px Figtree;width:26px;height:26px;border:1.5px solid rgba(255,255,255,.5);border-radius:50%;margin-bottom:6px;opacity:.8}
+body.noar .arl,body.notr .trl,body.nofr .frl{display:none}
+footer{padding:12px max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 14px) max(16px,env(safe-area-inset-left));background:rgba(0,0,0,.18)}
+.bar{max-width:720px;margin:0 auto}
+input[type=range]{width:100%;accent-color:#fff;height:28px;margin:0}
+.time{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums}
+.time>span{opacity:.7;min-width:34px}#dur{text-align:right}
+.vol{display:flex;align-items:center;width:min(190px,56%)}.vol[hidden]{display:none}
+.vol button.ic{flex:none;width:44px;height:44px}.vol button.ic svg{width:22px;height:22px}
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.btns{display:flex;align-items:center;gap:6px}
+button.ic{width:48px;height:48px;border:0;border-radius:50%;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}
+button.ic svg{width:26px;height:26px;fill:currentColor}
+#play{width:62px;height:62px;background:#fff;color:var(--c2)}
+#play svg{width:30px;height:30px}
+.tg{display:flex;gap:6px}
+.tg button{height:36px;padding:0 10px;border-radius:10px;border:1.5px solid rgba(255,255,255,.4);background:none;color:#fff;font:700 13px Figtree;cursor:pointer}
+.tg button[aria-pressed=true]{background:rgba(255,255,255,.9);color:var(--c2);border-color:transparent}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.src{display:block;width:100%;min-height:44px;border:0;background:none;color:#fff;font:500 14px/1.4 Figtree,sans-serif;text-align:center;cursor:pointer}
+.src b{font-weight:700}.src u{opacity:.75;text-underline-offset:3px}
+dialog{width:min(480px,calc(100% - 32px));max-height:85%;overflow-y:auto;border:0;border-radius:20px;padding:24px;background:var(--c2);color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 20px 60px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{font:800 24px/1.1 Figtree,sans-serif;margin:0 0 16px}
+dialog h3{font:700 17px/1.3 Figtree,sans-serif;margin:0 0 2px}
+dialog p{margin:0 0 16px;opacity:.85}
+dialog button{width:100%;height:48px;border:0;border-radius:12px;background:#fff;color:var(--c2);font:700 16px Figtree,sans-serif;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.v,body{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="chips" id="chips" role="toolbar" aria-label="Sourates"></div>
+  <div class="title"><div><h1 id="t">Chargement…</h1><small id="st"></small></div><div class="ar" id="tar"></div></div>
+</header>
+<main id="lyr" aria-live="off"></main>
+<footer>
+  <div class="bar">
+    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position">
+    <div class="time"><span id="cur">0:00</span>
+      <div class="vol" id="volbox"><button class="ic" id="mute" aria-label="Couper le son"><svg viewBox="0 0 24 24"><path id="vp" d=""/></svg></button><input type="range" id="vol" min="0" max="100" value="100" aria-label="Volume"></div>
+      <span id="dur">0:00</span></div>
+    <div class="ctl">
+      <div class="tg" aria-label="Afficher">
+        <button id="tgar" aria-pressed="true" title="Arabe">ع</button>
+        <button id="tgtr" aria-pressed="true" title="Phonétique">Aa</button>
+        <button id="tgfr" aria-pressed="true" title="Traduction">FR</button>
+      </div>
+      <div class="btns">
+        <button class="ic" id="prev" aria-label="Sourate précédente"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
+        <button class="ic" id="play" aria-label="Lecture"><svg viewBox="0 0 24 24"><path id="pp" d="M8 5v14l11-7z"/></svg></button>
+        <button class="ic" id="next" aria-label="Sourate suivante"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+      </div>
+      <button class="ic" id="rep" aria-label="Répéter le verset" aria-pressed="false" title="Répéter le verset"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button>
+    </div>
+    <button class="src" id="src" aria-haspopup="dialog"></button>
+  </div>
+</footer>
+<dialog id="cred" aria-labelledby="credt">
+  <h2 id="credt">Les récitateurs</h2>
+  <h3>Dr. Misbah Sani</h3>
+  <p>An-Naba et les sourates 80 à 114 (‘Abasa à An-Nas).</p>
+  <h3>Mishary Rashid Alafasy</h3>
+  <p>Al-Fatiha.</p>
+  <p>Ces récitations sont les leurs. Cette page les partage gratuitement, sans but commercial, pour aider à lire le Coran en suivant la récitation mot à mot.</p>
+  <h3>Texte et traduction</h3>
+  <p>Texte arabe et phonétique : Quran.com. Traduction française : Muhammad Hamidullah.</p>
+  <h3>Synchronisation</h3>
+  <p>Pour les récitations de Dr. Misbah Sani, les mots sont calés automatiquement sur la voix. Un léger décalage est possible : la récitation fait foi.</p>
+  <button id="credx">Fermer</button>
+</dialog>
+<audio id="au" preload="auto"></audio>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COLORS={78:['#3d5a2a','#0f160b'],1:['#0f6a6e','#0a1f2c'],103:['#7a3b1d','#1d0f0b'],108:['#1f4f8f','#0b1428'],112:['#5b2a6e','#150a1f'],113:['#a0522d','#20100a'],114:['#2f5d50','#0b1a17']};
+const au=$('au'),lyr=$('lyr');
+let D=[],cur=0,els=[],act=-1,userScroll=0,repeat=false;
+const store={get(k,d){try{const v=localStorage.getItem('qr_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qr_'+k,JSON.stringify(v))}catch(e){}}};
+const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+// Dégradé propre à chaque sourate : choisi à la main, sinon teinte calculée depuis son numéro.
+const colors=id=>{const h=(id*47)%360;return COLORS[id]||[`hsl(${h} 42% 28%)`,`hsl(${h} 48% 9%)`]};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function chips(){
+  const c=$('chips');
+  if(!c.children.length)c.innerHTML=D.map((s,i)=>`<button class="chip" data-i="${i}">${esc(s.name)}</button>`).join('');
+  [...c.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===cur));
+  const b=c.children[cur],x=b.getBoundingClientRect(),y=c.getBoundingClientRect();
+  c.scrollTo({left:c.scrollLeft+x.left-y.left-(y.width-x.width)/2,behavior:calm.matches?'auto':'smooth'});
+}
+// Écran verrouillé et touches multimédia
+const ms=navigator.mediaSession;
+function nowPlaying(s){
+  if(!ms||!window.MediaMetadata)return;
+  try{ms.metadata=new MediaMetadata({title:s.name+' · '+s.fr,artist:s.rec,album:'Récitations',artwork:[{src:new URL('apple-touch-icon.png',document.baseURI).href,sizes:'180x180',type:'image/png'}]})}catch(e){}
+}
+function load(i,autoplay){
+  cur=(i+D.length)%D.length;const s=D[cur];store.set('s',s.id);
+  const c=colors(s.id);document.documentElement.style.setProperty('--c1',c[0]);document.documentElement.style.setProperty('--c2',c[1]);
+  $('t').textContent=s.name;$('st').textContent=s.fr+' · '+s.rec;$('src').innerHTML='Récité par <b>'+esc(s.rec)+'</b> · <u>Crédits</u>';$('tar').textContent=s.ar;
+  chips();nowPlaying(s);
+  lyr.innerHTML=s.v.map((v,k)=>`<div class="v" data-k="${k}"><div class="n">${v.n||'۞'}</div>
+    <div class="arl">${v.w.map(w=>`<span class="w">${esc(w[0])}</span>`).join(' ')}</div>
+    <div class="trl">${v.w.map(w=>`<span class="w">${esc(w[1])}</span>`).join(' ')}</div>
+    <div class="frl">${esc(v.fr)}</div></div>`).join('');
+  els=[...lyr.querySelectorAll('.v')].map(el=>({el,ar:[...el.querySelectorAll('.arl .w')],tr:[...el.querySelectorAll('.trl .w')]}));
+  act=-1;au.src='audio/'+(s.audio||s.id)+'.mp3';$('dur').textContent=fmt(s.dur);$('seek').value=0;$('cur').textContent='0:00';
+  lyr.scrollTop=0;
+  if(autoplay)au.play().catch(()=>{});
+}
+function setActive(k){
+  if(k===act)return;act=k;
+  els.forEach((e,i)=>{e.el.classList.toggle('on',i===k);e.el.classList.toggle('past',i<k)});
+  if(k>=0&&Date.now()-userScroll>3000){
+    const el=els[k].el;lyr.scrollTo({top:el.offsetTop-lyr.clientHeight*0.3,behavior:calm.matches?'auto':'smooth'});
+  }
+}
+function tick(){
+  const s=D[cur];if(!s)return;const t=au.currentTime*1000;
+  let k=-1;for(let i=0;i<s.v.length;i++){if(t>=s.v[i].a-150)k=i}
+  if(repeat&&act>=0&&k!==act&&!au.paused){au.currentTime=s.v[act].a/1000;k=act}
+  setActive(k);
+  if(k>=0){
+    const v=s.v[k];
+    v.w.forEach((w,j)=>{
+      let p=0;if(w[2]!=null){p=t>=w[3]?100:t<=w[2]?0:(t-w[2])/(w[3]-w[2])*100}else p=t>=v.a?100:0;
+      const val=p.toFixed(1)+'%';els[k].ar[j].style.setProperty('--p',val);els[k].tr[j].style.setProperty('--p',val);
+    });
+  }
+  if(!seeking){$('seek').value=au.duration?au.currentTime/au.duration*1000:0}
+  $('cur').textContent=fmt(t);
+}
+let seeking=false;
+// Le karaoké ne tourne que pendant la lecture (batterie).
+let raf=0;
+function loop(){tick();raf=au.paused?0:requestAnimationFrame(loop)}
+// Déplacement voulu : on oublie le verset actif, sinon « répéter le verset » y ramènerait.
+function jump(sec){act=-1;userScroll=0;au.currentTime=sec;tick()}
+function setPlay(){ $('pp').setAttribute('d',au.paused?'M8 5v14l11-7z':'M6 5h4v14H6zm8 0h4v14h-4z');$('play').setAttribute('aria-label',au.paused?'Lecture':'Pause')}
+
+$('play').onclick=()=>{au.paused?au.play().catch(()=>{}):au.pause()};
+$('prev').onclick=()=>{if(au.currentTime>3)jump(0);else load(cur-1,!au.paused)};
+$('next').onclick=()=>load(cur+1,!au.paused);
+$('rep').onclick=e=>{repeat=!repeat;e.currentTarget.setAttribute('aria-pressed',repeat);e.currentTarget.style.opacity=repeat?1:.6};
+$('rep').style.opacity=.6;
+au.onplay=()=>{setPlay();if(!raf)raf=requestAnimationFrame(loop)};
+au.onpause=setPlay;au.onseeked=tick;
+au.onended=()=>{if(repeat&&act>=0){au.currentTime=D[cur].v[act].a/1000;au.play().catch(()=>{})}else load(cur+1,true)};
+if(ms)[['play',()=>au.play().catch(()=>{})],['pause',()=>au.pause()],['previoustrack',()=>$('prev').click()],['nexttrack',()=>$('next').click()],['seekto',e=>jump(e.seekTime)]].forEach(([k,f])=>{try{ms.setActionHandler(k,f)}catch(e){}});
+au.onloadedmetadata=()=>{$('dur').textContent=fmt(au.duration*1000)};
+$('src').onclick=()=>$('cred').showModal();
+$('credx').onclick=()=>$('cred').close();
+$('cred').onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.close()};
+// Volume. Safari sur iPhone et iPad interdit aux pages de le régler : on y masque la commande.
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const vol=$('vol');let lastVol=100;
+function setVol(n){
+  n=Math.min(100,Math.max(0,Number(n)||0));if(n)lastVol=n;
+  vol.value=n;au.volume=(n/100)**2; // courbe proche de l'oreille
+  $('vp').setAttribute('d','M4 9v6h4l5 4V5L8 9z'+(n===0?'M16 8.6l-1.4 1.4 2 2-2 2 1.4 1.4 2-2 2 2 1.4-1.4-2-2 2-2L20 8.6l-2 2z':'M15 8.5v7a4 4 0 0 0 0-7z'+(n>50?'M15 4.5v2a5.8 5.8 0 0 1 0 11v2a7.8 7.8 0 0 0 0-15z':'')));
+  $('mute').setAttribute('aria-label',n?'Couper le son':'Remettre le son');
+  store.set('vol',n);
+}
+if(ios)$('volbox').hidden=true;else setVol(store.get('vol',100));
+vol.oninput=()=>setVol(vol.value);
+$('mute').onclick=()=>setVol(+vol.value?0:lastVol);
+const sk=$('seek');
+sk.oninput=()=>{seeking=true;if(au.duration)$('cur').textContent=fmt(sk.value/1000*au.duration*1000)};
+sk.onchange=()=>{seeking=false;if(au.duration)jump(sk.value/1000*au.duration)};
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(b)load(+b.dataset.i,true)};
+lyr.onclick=e=>{const v=e.target.closest('.v');if(!v)return;jump(D[cur].v[+v.dataset.k].a/1000);if(au.paused)au.play().catch(()=>{})};
+['wheel','touchmove'].forEach(ev=>lyr.addEventListener(ev,()=>{userScroll=Date.now()},{passive:true}));
+const tg={ar:'noar',tr:'notr',fr:'nofr'};
+const shown=store.get('show',{ar:true,tr:true,fr:true});
+Object.keys(tg).forEach(k=>{
+  const b=$('tg'+k);const apply=()=>{b.setAttribute('aria-pressed',shown[k]);document.body.classList.toggle(tg[k],!shown[k])};apply();
+  b.onclick=()=>{shown[k]=!shown[k];if(!shown.ar&&!shown.tr&&!shown.fr)shown[k]=true;store.set('show',shown);apply()};
+});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('play').click()}});
+
+fetch('data.json').then(r=>r.json()).then(d=>{
+  D=d;const sid=store.get('s',1);load(Math.max(0,D.findIndex(s=>s.id===sid)),false);
+}).catch(()=>{$('t').textContent='Impossible de charger les sourates'});
+}
+</script>
+</body>
+</html>
