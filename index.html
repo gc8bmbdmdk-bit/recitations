@@ -6,23 +6,68 @@
 <title>Récitations synchronisées</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="claude:search" content="Lecteur de récitations du Coran avec paroles synchronisées façon karaoké, comme les paroles en direct d’une app de musique. On choisit une sourate et un récitant, on lance l’audio et chaque mot s’illumine en arabe et en phonétique, avec la traduction française en dessous. Fond coloré en dégradé par sourate, gros texte blanc, barre de lecture en bas, avec le nom du récitateur et une fenêtre de crédits.">
+<meta name="claude:search" content="Lecteur de récitations du Coran avec paroles synchronisées façon karaoké, comme les paroles en direct d’une app de musique. On choisit une sourate dans la bibliothèque, on lance l’audio et chaque mot s’illumine en arabe et en phonétique, avec la traduction française en dessous. Fond coloré en dégradé par sourate, gros texte blanc, barre de lecture en bas, avec le nom du récitateur et une fenêtre de crédits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--c1:#0f5c63;--c2:#0a2230;--hi:#fff;--lo:rgba(255,255,255,.38)}
+@property --c1{syntax:'<color>';inherits:true;initial-value:#0f5c63}
+@property --c2{syntax:'<color>';inherits:true;initial-value:#0a2230}
+:root{color-scheme:dark;--c1:#0f5c63;--c2:#0a2230;--or:#e2bb6a;transition:--c1 .8s,--c2 .8s;--hi:#fff;--lo:rgba(255,255,255,.38)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:linear-gradient(160deg,var(--c1),var(--c2) 70%);color:#fff;font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;transition:background .8s}
+body{background:linear-gradient(160deg,var(--c1),var(--c2) 70%);color:#fff;font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden}
+[hidden]{display:none!important}
 header{padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
-.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border:0;border-radius:99px;padding:0 16px;height:40px;font:600 15px Figtree,sans-serif;color:#fff;background:rgba(255,255,255,.12);cursor:pointer}
-.chip[aria-pressed=true]{background:#fff;color:var(--c2)}
-.title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px}
-h1{font:800 clamp(28px,7vw,40px)/1.05 Figtree,sans-serif;margin:0}
-.title small{display:block;font-size:15px;opacity:.7;font-weight:500;margin-top:4px}
-.title .ar{font:700 30px Amiri,serif;opacity:.85}
+#player{height:100%;display:flex;flex-direction:column}
+.head{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.head .ic{margin-left:-10px;flex:none}
+.head img{flex:none;width:68px;height:68px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);view-transition-name:cover}
+.head div{flex:1}
+h1{font:800 clamp(24px,6.6vw,34px)/1.08 Figtree,sans-serif;margin:0;outline:0;overflow-wrap:anywhere}
+.head small{display:block;font-size:15px;line-height:1.35;opacity:.75;font-weight:500;margin-top:4px}
+/* Bibliothèque */
+#lib{height:100%;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 28px) max(20px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 120px) max(20px,env(safe-area-inset-left))}
+#lib>*{max-width:1080px;margin-inline:auto}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+.brand svg{flex:none;width:44px;height:62px}
+.brand p{margin:4px 0 0;font-size:16px;line-height:1.4;opacity:.75;text-wrap:balance}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:24px 16px;padding:0;list-style:none}
+.tile{display:block;width:100%;padding:0;border:0;background:none;color:#fff;text-align:left;font:500 14px/1.35 Figtree,sans-serif;cursor:pointer;border-radius:18px}
+.tile img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:18px;background:rgba(255,255,255,.08);box-shadow:0 8px 24px rgba(0,0,0,.28);transition:transform .25s cubic-bezier(.2,.8,.3,1)}
+.tile:active img{transform:scale(.96)}
+@media(hover:hover){.tile:hover img{transform:translateY(-4px)}}
+.tile b{display:block;font-weight:700;font-size:17px;line-height:1.25;margin-top:10px}
+.tile span{display:block;opacity:.72}
+.tile[aria-current=true] img{box-shadow:0 0 0 3px var(--or),0 8px 24px rgba(0,0,0,.28)}
+#lib .src{margin-top:28px}
+#mini{position:fixed;z-index:2;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom,0px) + 12px);max-width:560px;margin:0 auto;display:flex;align-items:center;gap:4px;padding:8px;border-radius:20px;background:var(--c2);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 12px 32px rgba(0,0,0,.5)}
+#mini .go{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;color:#fff;text-align:left;font:500 14px/1.3 Figtree,sans-serif;padding:0;cursor:pointer;border-radius:13px}
+#mini img{flex:none;width:52px;height:52px;border-radius:13px}
+#mini b{display:block;font-size:16px;font-weight:700}#mini .go span span{opacity:.75}
+/* Passage bibliothèque <-> lecteur : la pochette voyage, le reste se fond */
+::view-transition-group(cover){animation-duration:.5s;animation-timing-function:cubic-bezier(.3,.9,.3,1)}
+::view-transition-old(cover),::view-transition-new(cover){height:100%;border-radius:14px;overflow:clip}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+.v{animation:rise .6s both cubic-bezier(.2,.8,.3,1)}
+.v:nth-child(2){animation-delay:.07s}.v:nth-child(3){animation-delay:.14s}
+@keyframes rise{from{opacity:0;translate:0 24px}}
+/* Accueil */
+#hi{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 42%,#14636b,#0a2f3a 48%,#061219);display:grid;place-items:center;cursor:pointer;animation:fin 0s 7s forwards}
+#hi canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hi svg{width:min(62vw,36vh,300px);height:auto;overflow:visible}
+#hi .arc{fill:none;stroke:url(#or);stroke-width:13;stroke-linejoin:round;stroke-dasharray:1;animation:trace 1.5s both cubic-bezier(.5,0,.2,1)}
+#hi .mot{animation:encre 1.3s .75s both cubic-bezier(.45,.1,.4,1)}
+#hi .nom{font:700 58px Figtree,system-ui,sans-serif;fill:#fffaf0;text-anchor:middle;animation:fondu .7s 1.6s both}
+#hi.part{background:none;pointer-events:none}
+#hi.part::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 50% 42%,#14636b,#0a2f3a 48%,#061219);animation:leve 1s ease-out both}
+#hi.part svg{visibility:hidden}
+body.entre .tile{animation:rise .7s both cubic-bezier(.2,.8,.3,1);animation-delay:calc(var(--i)*45ms)}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes encre{from{clip-path:inset(-10% 0 -10% 100%)}to{clip-path:inset(-10% 0 -10% 0)}}
+@keyframes fondu{from{opacity:0}}
+@keyframes leve{to{opacity:0}}
+@keyframes fin{to{visibility:hidden}}
+/* Paroles */
 #lyr{flex:1 1 0;min-height:0;overflow-y:auto;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 12%,#000 82%,transparent)}
 #lyr::-webkit-scrollbar{display:none}
 #lyr::before{content:"";display:block;height:22vh}#lyr::after{content:"";display:block;height:40vh}
@@ -64,13 +109,30 @@ dialog h2{font:800 24px/1.1 Figtree,sans-serif;margin:0 0 16px}
 dialog h3{font:700 17px/1.3 Figtree,sans-serif;margin:0 0 2px}
 dialog p{margin:0 0 16px;opacity:.85}
 dialog button{width:100%;height:48px;border:0;border-radius:12px;background:#fff;color:var(--c2);font:700 16px Figtree,sans-serif;cursor:pointer}
-@media(prefers-reduced-motion:reduce){.v,body{transition:none}}
+@media(prefers-reduced-motion:reduce){:root,.v,.tile img{transition:none}.v,body.entre .tile,#hi .arc,#hi .mot,#hi .nom{animation:none}
+::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 </style>
 </head>
 <body>
+<div id="hi" aria-hidden="true">
+  <svg viewBox="270 180 484 760"><defs><linearGradient id="or" gradientUnits="userSpaceOnUse" x1="300" y1="180" x2="724" y2="840"><stop stop-color="#fbedc0"/><stop offset=".45" stop-color="#e2bb6a"/><stop offset="1" stop-color="#b98a3c"/></linearGradient></defs>
+    <path class="arc" pathLength="1" d="M512 812 H300 V480 C300 352 404 272 512 204 C620 272 724 352 724 480 V812 Z"/>
+    <g class="mot"><path id="mot" fill="#fffaf0" transform="translate(347 480) scale(.33)" d="M138 80 173 11Q176 6 173 2Q170 -1 166 0Q138 6 110 11Q82 16 54 21Q53 22 51 23Q49 24 48 25L14 94Q12 99 14 102Q17 105 21 105Q49 100 77 94Q105 89 133 84Q137 82 138 80ZM98 181Q99 185 101 190Q104 195 104 200Q104 200 104 200Q103 201 103 201Q97 205 85 210Q73 215 61 215Q52 215 46 211Q41 207 45 196Q48 192 50 185Q53 179 57 171Q60 165 64 159Q69 152 76 152Q85 152 90 162Q94 172 98 181ZM148 148Q148 132 147 117Q139 75 120 61Q117 58 112 57Q108 57 104 57Q87 57 70 74Q59 84 47 105Q35 127 24 155Q14 182 8 212Q1 242 1 270Q0 271 0 273Q0 314 38 314Q43 314 49 313Q55 313 62 311Q101 301 119 270Q132 247 140 215Q148 184 148 148ZM254 240V240Q265 253 291 253Q301 253 309 251Q310 254 311 256Q311 256 311 257Q311 258 311 259Q311 260 311 260Q312 261 312 261V261Q295 280 270 290Q219 311 167 331Q114 351 68 377Q62 380 62 388Q62 397 72 398Q90 399 108 401Q126 403 145 403Q147 403 148 403Q148 403 151 403Q166 403 180 402Q193 401 207 398Q237 392 263 375Q288 357 309 334Q329 310 343 285Q352 267 359 246Q365 224 366 200V196Q366 154 337 124Q332 119 325 115Q318 111 310 111Q302 111 294 119Q283 131 276 146Q268 161 261 177Q257 185 251 197Q245 208 245 219Q245 226 247 231Q250 236 254 240ZM568 311 609 242Q606 213 603 182Q599 151 595 124Q593 107 591 91Q589 75 587 59Q586 54 581 53Q576 51 573 56L533 129L554 308Q555 314 560 314Q566 315 568 311ZM766 150 778 396Q778 402 783 403Q788 404 791 400L829 343L820 66Q819 55 806 55Q805 55 805 55Q804 55 804 55Q800 55 796 57Q780 64 767 79Q755 93 747 110L704 196Q694 216 678 230Q662 245 642 256Q626 266 608 274Q590 283 571 291L559 297L432 352Q413 360 392 368Q371 375 353 383Q346 388 346 394Q346 403 359 403Q359 403 360 403Q360 403 361 403Q361 403 362 403Q362 403 363 403L379 402Q406 401 431 400Q456 399 480 397Q506 394 529 390Q552 385 571 377Q626 356 669 317Q713 277 732 220Q744 184 766 150ZM964 156 998 87Q1002 82 998 79Q995 75 991 77Q964 82 936 87Q908 93 879 97Q878 98 876 99Q874 100 874 101L840 171Q837 175 840 178Q843 182 847 181Q875 176 903 171Q931 165 959 160Q962 159 964 156ZM961 241Q955 257 945 269Q935 282 920 288Q913 291 902 293Q891 295 876 297Q860 299 842 300Q824 302 801 303Q795 304 794 309L785 388Q785 391 787 394Q789 397 793 396Q880 390 915 370H914Q944 353 961 311Q967 295 972 279Q976 263 977 244Q977 239 970 237Q964 235 961 241Z"/></g>
+    <text class="nom" x="512" y="920">Récitations</text></svg>
+  <canvas id="dust"></canvas>
+</div>
+<section id="lib">
+  <div class="brand"><svg viewBox="286 190 452 636" aria-hidden="true"><path d="M300 812 V480 C300 352 404 272 512 204 C620 272 724 352 724 480 V812 Z" fill="none" stroke="#e2bb6a" stroke-width="28" stroke-linejoin="round"/><g fill="#e2bb6a"><rect x="367" y="542" width="34" height="96" rx="17"/><rect x="431" y="495" width="34" height="190" rx="17"/><rect x="495" y="445" width="34" height="290" rx="17"/><rect x="559" y="495" width="34" height="190" rx="17"/><rect x="623" y="542" width="34" height="96" rx="17"/></g></svg>
+    <div><h1 id="libt" tabindex="-1">Récitations</h1><p>Choisis une sourate et suis-la mot à mot.</p></div></div>
+  <ul class="grid" id="grid"></ul>
+  <button class="src" data-cred aria-haspopup="dialog"><u>Récitateurs et crédits</u></button>
+</section>
+<div id="mini" hidden><button class="go" id="go"><img id="mimg" alt="" width="52" height="52"><span><b id="mt"></b><span id="ms"></span></span></button>
+  <button class="ic" id="mplay" aria-label="Lecture"><svg viewBox="0 0 24 24"><path id="mpp" d="M8 5v14l11-7z"/></svg></button></div>
+<section id="player" hidden>
 <header>
-  <div class="chips" id="chips" role="toolbar" aria-label="Sourates"></div>
-  <div class="title"><div><h1 id="t">Chargement…</h1><small id="st"></small></div><div class="ar" id="tar"></div></div>
+  <div class="head"><button class="ic" id="back" aria-label="Toutes les sourates"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button>
+    <img id="cov" alt="" width="68" height="68"><div><h1 id="t" tabindex="-1">Chargement…</h1><small id="st"></small></div></div>
 </header>
 <main id="lyr" aria-live="off"></main>
 <footer>
@@ -92,9 +154,10 @@ dialog button{width:100%;height:48px;border:0;border-radius:12px;background:#fff
       </div>
       <button class="ic" id="rep" aria-label="Répéter le verset" aria-pressed="false" title="Répéter le verset"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button>
     </div>
-    <button class="src" id="src" aria-haspopup="dialog"></button>
+    <button class="src" id="src" data-cred aria-haspopup="dialog"></button>
   </div>
 </footer>
+</section>
 <dialog id="cred" aria-labelledby="credt">
   <h2 id="credt">Les récitateurs</h2>
   <h3>Dr. Misbah Sani</h3>
@@ -108,7 +171,7 @@ dialog button{width:100%;height:48px;border:0;border-radius:12px;background:#fff
   <p>Pour les récitations de Dr. Misbah Sani, les mots sont calés automatiquement sur la voix. Un léger décalage est possible : la récitation fait foi.</p>
   <button id="credx">Fermer</button>
 </dialog>
-<audio id="au" preload="auto"></audio>
+<audio id="au" preload="metadata"></audio>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -116,36 +179,77 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const COLORS={78:['#3d5a2a','#0f160b'],1:['#0f6a6e','#0a1f2c'],103:['#7a3b1d','#1d0f0b'],108:['#1f4f8f','#0b1428'],112:['#5b2a6e','#150a1f'],113:['#a0522d','#20100a'],114:['#2f5d50','#0b1a17']};
 const au=$('au'),lyr=$('lyr');
 let D=[],cur=0,els=[],act=-1,userScroll=0,repeat=false;
-const store={get(k,d){try{const v=localStorage.getItem('qr_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qr_'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('qr_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qr_'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('qr_'+k)}catch(e){}}};
 const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 // Dégradé propre à chaque sourate : choisi à la main, sinon teinte calculée depuis son numéro.
 const colors=id=>{const h=(id*47)%360;return COLORS[id]||[`hsl(${h} 42% 28%)`,`hsl(${h} 48% 9%)`]};
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
-function chips(){
-  const c=$('chips');
-  if(!c.children.length)c.innerHTML=D.map((s,i)=>`<button class="chip" data-i="${i}">${esc(s.name)}</button>`).join('');
-  [...c.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===cur));
-  const b=c.children[cur],x=b.getBoundingClientRect(),y=c.getBoundingClientRect();
-  c.scrollTo({left:c.scrollLeft+x.left-y.left-(y.width-x.width)/2,behavior:calm.matches?'auto':'smooth'});
+const cover=(s,small)=>'pochettes/'+s.id+(small?'-p':'')+'.jpg';
+function grid(){
+  $('grid').innerHTML=D.map((s,i)=>`<li><button class="tile" data-i="${i}" style="--i:${Math.min(i,12)}"><img src="${cover(s,1)}" alt="" width="400" height="400"${i>11?' loading="lazy"':''}><b>${esc(s.name)}</b><span>${esc(s.fr)}</span><span>${s.v.filter(v=>v.n).length} versets</span></button></li>`).join('');
 }
-// Écran verrouillé et touches multimédia
+// Deux vues : la bibliothèque et le lecteur. La pochette glisse de l'une à l'autre.
+const tiles=()=>[...$('grid').querySelectorAll('.tile')];
+const markCurrent=()=>tiles().forEach((b,i)=>b.setAttribute('aria-current',i===cur&&!!store.get('s',0)));
+let view='lib';
+function show(to,change,instant){
+  const swap=()=>{
+    if(change)change();
+    view=to;$('lib').hidden=to!=='lib';$('player').hidden=$('mini').hidden=true;
+    if(to==='lib'){$('mini').hidden=!store.get('s',0);markCurrent()}
+    else{$('player').hidden=false;act=-1;userScroll=0;tick()}
+    $(to==='lib'?'libt':'t').focus({preventScroll:true});
+  };
+  document.body.classList.remove('entre');
+  if(instant||calm.matches||!document.startViewTransition)return swap();
+  const from=view,mark=b=>{if(b){const r=b.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)b.style.viewTransitionName='cover'}};
+  const img=()=>tiles()[cur]?.querySelector('img');
+  let el;
+  if(from==='lib'&&to==='play'){el=change?tiles()[change.i].querySelector('img'):$('mimg');mark(el)}
+  const t=document.startViewTransition(()=>{
+    if(el)el.style.viewTransitionName='';
+    const y=libY;swap();
+    if(to==='lib'){$('lib').scrollTop=y;el=img();mark(el)}
+  });
+  t.finished.finally(()=>{if(el)el.style.viewTransitionName=''});
+}
+let libY=0;$('lib').addEventListener('scroll',()=>{libY=$('lib').scrollTop},{passive:true});
+function open(i){
+  const s=D[i],change=()=>load(i,false);store.set('s',s.id);change.i=i;
+  if(i!==cur||!au.src){au.pause()}
+  show('play',i===cur?null:change);
+  // Safari exige que la lecture parte dans le geste même de l'utilisateur.
+  if(i!==cur)au.src=src(s);
+  au.play().catch(()=>{});
+  history.pushState(1,'','#'+s.id);
+}
+function back(){history.state?history.back():(history.replaceState(null,'',location.pathname+location.search),show('lib'))}
+addEventListener('popstate',e=>{
+  const i=D.findIndex(s=>'#'+s.id===location.hash),still=e.hasUAVisualTransition;
+  if(i<0)show('lib',null,still);else show('play',i===cur?null:Object.assign(()=>load(i,!au.paused),{i}),still);
+});
+// Écran verrouillé, Dynamic Island et touches multimédia
 const ms=navigator.mediaSession;
 function nowPlaying(s){
   if(!ms||!window.MediaMetadata)return;
-  try{ms.metadata=new MediaMetadata({title:s.name+' · '+s.fr,artist:s.rec,album:'Récitations',artwork:[{src:new URL('apple-touch-icon.png',document.baseURI).href,sizes:'180x180',type:'image/png'}]})}catch(e){}
+  const art=(p,n)=>({src:new URL(cover(s,p),document.baseURI).href,sizes:n+'x'+n,type:'image/jpeg'});
+  try{ms.metadata=new MediaMetadata({title:s.name+' · '+s.ar,artist:s.fr+' · '+s.rec,album:'Coran, sourate '+s.id,artwork:[art(0,1024),art(1,400)]})}catch(e){}
 }
+function position(){
+  if(ms&&ms.setPositionState&&au.duration)try{ms.setPositionState({duration:au.duration,position:Math.min(au.currentTime,au.duration),playbackRate:1})}catch(e){}
+}
+const src=s=>'audio/'+(s.audio||s.id)+'.mp3';
 function load(i,autoplay){
   cur=(i+D.length)%D.length;const s=D[cur];store.set('s',s.id);
   const c=colors(s.id);document.documentElement.style.setProperty('--c1',c[0]);document.documentElement.style.setProperty('--c2',c[1]);
-  $('t').textContent=s.name;$('st').textContent=s.fr+' · '+s.rec;$('src').innerHTML='Récité par <b>'+esc(s.rec)+'</b> · <u>Crédits</u>';$('tar').textContent=s.ar;
-  chips();nowPlaying(s);
+  $('t').textContent=s.name;$('st').textContent=s.fr+' · '+s.rec;$('cov').src=$('mimg').src=cover(s,1);$('mt').textContent=s.name;$('ms').textContent=s.fr;if(view==='play'&&location.hash)history.replaceState(history.state,'','#'+s.id);$('src').innerHTML='Récité par <b>'+esc(s.rec)+'</b> · <u>Crédits</u>';nowPlaying(s);if(view==='lib')markCurrent();
   lyr.innerHTML=s.v.map((v,k)=>`<div class="v" data-k="${k}"><div class="n">${v.n||'۞'}</div>
     <div class="arl">${v.w.map(w=>`<span class="w">${esc(w[0])}</span>`).join(' ')}</div>
     <div class="trl">${v.w.map(w=>`<span class="w">${esc(w[1])}</span>`).join(' ')}</div>
     <div class="frl">${esc(v.fr)}</div></div>`).join('');
   els=[...lyr.querySelectorAll('.v')].map(el=>({el,ar:[...el.querySelectorAll('.arl .w')],tr:[...el.querySelectorAll('.trl .w')]}));
-  act=-1;au.src='audio/'+(s.audio||s.id)+'.mp3';$('dur').textContent=fmt(s.dur);$('seek').value=0;$('cur').textContent='0:00';
+  act=-1;if(au.getAttribute('src')!==src(s))au.src=src(s);$('dur').textContent=fmt(s.dur);$('seek').value=0;$('cur').textContent='0:00';
   lyr.scrollTop=0;
   if(autoplay)au.play().catch(()=>{});
 }
@@ -177,19 +281,19 @@ let raf=0;
 function loop(){tick();raf=au.paused?0:requestAnimationFrame(loop)}
 // Déplacement voulu : on oublie le verset actif, sinon « répéter le verset » y ramènerait.
 function jump(sec){act=-1;userScroll=0;au.currentTime=sec;tick()}
-function setPlay(){ $('pp').setAttribute('d',au.paused?'M8 5v14l11-7z':'M6 5h4v14H6zm8 0h4v14h-4z');$('play').setAttribute('aria-label',au.paused?'Lecture':'Pause')}
+function setPlay(){['pp','mpp'].forEach(p=>$(p).setAttribute('d',au.paused?'M8 5v14l11-7z':'M6 5h4v14H6zm8 0h4v14h-4z'));['play','mplay'].forEach(b=>$(b).setAttribute('aria-label',au.paused?'Lecture':'Pause'))}
 
-$('play').onclick=()=>{au.paused?au.play().catch(()=>{}):au.pause()};
+$('play').onclick=$('mplay').onclick=()=>{au.paused?au.play().catch(()=>{}):au.pause()};
 $('prev').onclick=()=>{if(au.currentTime>3)jump(0);else load(cur-1,!au.paused)};
 $('next').onclick=()=>load(cur+1,!au.paused);
 $('rep').onclick=e=>{repeat=!repeat;e.currentTarget.setAttribute('aria-pressed',repeat);e.currentTarget.style.opacity=repeat?1:.6};
 $('rep').style.opacity=.6;
 au.onplay=()=>{setPlay();if(!raf)raf=requestAnimationFrame(loop)};
-au.onpause=setPlay;au.onseeked=tick;
+au.onpause=()=>{setPlay();position()};au.onplaying=position;au.onseeked=()=>{tick();position()};
 au.onended=()=>{if(repeat&&act>=0){au.currentTime=D[cur].v[act].a/1000;au.play().catch(()=>{})}else load(cur+1,true)};
 if(ms)[['play',()=>au.play().catch(()=>{})],['pause',()=>au.pause()],['previoustrack',()=>$('prev').click()],['nexttrack',()=>$('next').click()],['seekto',e=>jump(e.seekTime)]].forEach(([k,f])=>{try{ms.setActionHandler(k,f)}catch(e){}});
-au.onloadedmetadata=()=>{$('dur').textContent=fmt(au.duration*1000)};
-$('src').onclick=()=>$('cred').showModal();
+au.onloadedmetadata=()=>{position();$('dur').textContent=fmt(au.duration*1000)};
+document.querySelectorAll('[data-cred]').forEach(b=>b.onclick=()=>$('cred').showModal());
 $('credx').onclick=()=>$('cred').close();
 $('cred').onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.close()};
 // Volume. Safari sur iPhone et iPad interdit aux pages de le régler : on y masque la commande.
@@ -208,7 +312,9 @@ $('mute').onclick=()=>setVol(+vol.value?0:lastVol);
 const sk=$('seek');
 sk.oninput=()=>{seeking=true;if(au.duration)$('cur').textContent=fmt(sk.value/1000*au.duration*1000)};
 sk.onchange=()=>{seeking=false;if(au.duration)jump(sk.value/1000*au.duration)};
-$('chips').onclick=e=>{const b=e.target.closest('.chip');if(b)load(+b.dataset.i,true)};
+$('grid').onclick=e=>{const b=e.target.closest('.tile');if(b)open(+b.dataset.i)};
+$('go').onclick=()=>{history.pushState(1,'','#'+D[cur].id);show('play')};
+$('back').onclick=back;
 lyr.onclick=e=>{const v=e.target.closest('.v');if(!v)return;jump(D[cur].v[+v.dataset.k].a/1000);if(au.paused)au.play().catch(()=>{})};
 ['wheel','touchmove'].forEach(ev=>lyr.addEventListener(ev,()=>{userScroll=Date.now()},{passive:true}));
 const tg={ar:'noar',tr:'notr',fr:'nofr'};
@@ -219,9 +325,54 @@ Object.keys(tg).forEach(k=>{
 });
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('play').click()}});
 
+// Accueil : l'arc se trace, le mot « tilâwa » s'encre de droite à gauche, puis tout part en poussière d'or.
+const hi=$('hi');let gone=false;
+function enter(){
+  if(gone)return;gone=true;
+  document.body.classList.add('entre');
+  setTimeout(()=>document.body.classList.remove('entre'),1500);
+  if(calm.matches){hi.remove();return}
+  try{dust()}catch(e){hi.remove()}
+}
+function dust(){
+  const W=innerWidth,H=innerHeight,q=Math.min(2,devicePixelRatio||1),cv=$('dust'),g=cv.getContext('2d',{willReadFrequently:true});
+  cv.width=W*q;cv.height=H*q;
+  const m=hi.querySelector('.arc').getScreenCTM();
+  const put=()=>g.setTransform(m.a*q,0,0,m.d*q,m.e*q,m.f*q);
+  // On redessine le logo, on relève ses pixels, et chacun devient un grain.
+  put();g.lineWidth=13;g.strokeStyle='#e8c67c';g.stroke(new Path2D(hi.querySelector('.arc').getAttribute('d')));
+  g.fillStyle='#fffaf0';g.font='700 58px Figtree,system-ui,sans-serif';g.textAlign='center';g.fillText('Récitations',512,920);
+  g.translate(347,480);g.scale(.33,.33);g.fill(new Path2D($('mot').getAttribute('d')));
+  const px=g.getImageData(0,0,cv.width,cv.height).data,pts=[];
+  for(let y=0;y<cv.height;y+=2)for(let x=0;x<cv.width;x+=2){const o=(y*cv.width+x)*4;if(px[o+3]>120)pts.push([x,y,px[o+2]>190?1:0])}
+  const keep=Math.min(1,5200/pts.length),P=pts.filter(()=>Math.random()<keep).map(([x,y,w])=>({x,y,w,
+    d:(1-x/cv.width)*450+Math.random()*220,vx:(-30-Math.random()*130)*q,vy:(-20-Math.random()*110)*q,f:Math.random()*6.3,z:(1+Math.random()*1.3)*q,l:700+Math.random()*700}));
+  hi.classList.add('part');
+  const t0=performance.now();
+  (function draw(now){
+    const t=Math.max(0,now-t0);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
+    let live=false;
+    for(const p of P){
+      const a=(t-p.d)/p.l;if(a>=1)continue;live=true;
+      const u=Math.max(0,a),e=u*u;
+      g.globalAlpha=1-e;g.fillStyle=p.w&&u<.25?'#fffaf0':'#f0cf8a';
+      g.fillRect(p.x+p.vx*e*2+Math.sin(p.f+u*5)*12*q*u,p.y+p.vy*e*2+Math.cos(p.f+u*4)*9*q*u,p.z,p.z);
+    }
+    if(live)requestAnimationFrame(draw);else hi.remove();
+  })(t0);
+}
+hi.onclick=enter;
+
+const shownHi=performance.now();
 fetch('data.json').then(r=>r.json()).then(d=>{
-  D=d;const sid=store.get('s',1);load(Math.max(0,D.findIndex(s=>s.id===sid)),false);
-}).catch(()=>{$('t').textContent='Impossible de charger les sourates'});
+  D=d;grid();
+  const h=D.findIndex(s=>'#'+s.id===location.hash),last=store.get('s',0);
+  const k=h<0?Math.max(0,D.findIndex(s=>s.id===last)):h;
+  if(h>=0)history.replaceState(null,'','#'+D[h].id);
+  load(k,false);if(!last&&h<0)store.del('s');
+  show(h<0?'lib':'play',null,true);
+  setTimeout(enter,calm.matches?900:Math.max(0,2900-(performance.now()-shownHi)));
+}).catch(()=>{$('libt').textContent='Impossible de charger les sourates';enter()});
 }
 </script>
 </body>
