@@ -1,4 +1,4 @@
-# Récitations synchronisées
+# Récitations
 
 Lecteur de récitations du Coran : chaque mot s'illumine au rythme de la voix, en arabe et en phonétique, avec la traduction française.
 
